@@ -66,6 +66,20 @@ export function projectGroupsSpanEnvironments(
   return false;
 }
 
+// Members carry the group's icon, so rows read them instead of the raw records.
+export function withGroupMemberProjects(
+  projectByKey: ReadonlyMap<string, Project>,
+  groups: ReadonlyArray<Pick<SidebarProjectSnapshot, "memberProjects">>,
+): ReadonlyMap<string, Project> {
+  const byKey = new Map(projectByKey);
+  for (const group of groups) {
+    for (const member of group.memberProjects) {
+      byKey.set(`${member.environmentId}:${member.id}`, member);
+    }
+  }
+  return byKey;
+}
+
 export interface SidebarProjectPickerEntry {
   group: SidebarProjectSnapshot;
   targetProject: SidebarProjectGroupMember;
@@ -175,6 +189,20 @@ export function buildSidebarProjectSnapshots(
           member.environmentId === group.representative.environmentId &&
           member.id === group.representative.id,
       ) ?? members[0]!;
+    // The icon is chosen once per repository but stored per project, so a
+    // checkout added after the choice (a new worktree) has none. Members
+    // without their own override borrow the group's so every row renders
+    // the same badge the project filter shows.
+    const projectIcon =
+      representative.projectIcon ??
+      members.find((member) => member.projectIcon != null)?.projectIcon ??
+      null;
+    const membersWithIcon =
+      projectIcon === null
+        ? members
+        : members.map((member) =>
+            member.projectIcon != null ? member : { ...member, projectIcon },
+          );
 
     const hasLocal =
       input.primaryEnvironmentId !== null &&
@@ -200,6 +228,7 @@ export function buildSidebarProjectSnapshots(
 
     return {
       ...representative,
+      projectIcon,
       projectKey: group.key,
       displayName: group.label,
       groupedProjectCount: members.length,
@@ -207,7 +236,7 @@ export function buildSidebarProjectSnapshots(
         hasLocal && hasRemote ? "mixed" : hasRemote ? "remote-only" : "local-only",
       allRemoteMembersAreDesktopLocal,
       allRemoteMembersAreWsl,
-      memberProjects: members,
+      memberProjects: membersWithIcon,
       memberProjectRefs: group.memberProjectRefs,
       remoteEnvironmentLabels,
       pinned: group.pinned,
