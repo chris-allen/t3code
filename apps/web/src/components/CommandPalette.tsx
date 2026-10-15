@@ -285,10 +285,7 @@ import {
   isPickableProjectMember,
   pickableProjectGroups,
 } from "@t3tools/client-runtime/state/project-grouping";
-import {
-  buildSidebarProjectPickerEntries,
-  withGroupMemberProjects,
-} from "../sidebarProjectGrouping";
+import { buildSidebarProjectPickerEntries, withProjectBadges } from "../sidebarProjectGrouping";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
@@ -718,7 +715,7 @@ function OpenCommandPaletteDialog(props: {
   };
 
   const { projectByKey: rawProjectByKey } = useProjectLookups();
-  const projectByKey = withGroupMemberProjects(rawProjectByKey, projectGroups);
+  const projectByKey = withProjectBadges(rawProjectByKey, projectGroups);
 
   const activeThreadKey = activeThread
     ? scopedThreadKey(scopeThreadRef(activeThread.environmentId, activeThread.id))
